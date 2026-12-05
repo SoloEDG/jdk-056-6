@@ -5,6 +5,8 @@ import { PathPanel } from "../features/paths";
 import { makePlan, TimelinePanel } from "../features/timeline";
 import { checkPlan, SafetyPanel } from "../features/safety";
 import { PreviewPanel, ShowCanvas } from "../features/preview";
+import { RadioWorkspace } from "../features/radio";
+
 export function Workspace() {
   const [formations, setFormations] = useState(initialFormations);
   const [active, setActive] = useState("heart");
@@ -16,6 +18,7 @@ export function Workspace() {
   const [running, setRunning] = useState(false);
   const [top, setTop] = useState(false);
   const [trails, setTrails] = useState(true);
+  const [mode, setMode] = useState<"show" | "radio">("show");
   const plan = useMemo(
     () => makePlan(formations, 40, maxSpeed, lift, bend),
     [formations, maxSpeed, lift, bend],
@@ -51,63 +54,79 @@ export function Workspace() {
             星序 <span>无人机夜空编队设计器</span>
           </h1>
         </div>
-        <span className="mono">40 AIRCRAFT / 3D</span>
-      </header>
-      <main className="drone-layout">
-        <aside>
-          <FormationPanel
-            formations={formations}
-            active={active}
-            select={setActive}
-            update={update}
-          />
-          <PathPanel
-            lift={lift}
-            bend={bend}
-            update={(nextLift, nextBend) => {
-              setLift(nextLift);
-              setBend(nextBend);
-              setRunning(false);
-            }}
-          />
-        </aside>
-        <div className="show-center">
-          <PreviewPanel
-            plan={plan}
-            top={top}
-            setTop={setTop}
-            trails={trails}
-            setTrails={setTrails}
-          />
-          <ShowCanvas plan={plan} time={time} top={top} trails={trails} />
-          <TimelinePanel
-            plan={plan}
-            time={time}
-            seek={seek}
-            running={running}
-            toggle={() => {
-              if (time >= plan.total) setTime(0);
-              setRunning((value) => !value);
-            }}
-            active={active}
-            update={update}
-          />
+        <div className="actions">
+          <span className="mono header-meta">40 AIRCRAFT / 3D</span>
+          <div className="segmented" role="tablist" aria-label="工作区">
+            <button aria-pressed={mode === "show"} onClick={() => setMode("show")}>
+              演出编排
+            </button>
+            <button aria-pressed={mode === "radio"} onClick={() => setMode("radio")}>
+              控制信道
+            </button>
+          </div>
         </div>
-        <aside>
-          <SafetyPanel
-            plan={plan}
-            conflicts={conflicts}
-            minimum={minimum}
-            maxSpeed={maxSpeed}
-            seek={seek}
-            limits={(nextMinimum, nextSpeed) => {
-              setMinimum(nextMinimum);
-              setMaxSpeed(nextSpeed);
-              setRunning(false);
-            }}
-          />
-        </aside>
-      </main>
+      </header>
+      {mode === "show" ? (
+        <main className="drone-layout">
+          <aside>
+            <FormationPanel
+              formations={formations}
+              active={active}
+              select={setActive}
+              update={update}
+            />
+            <PathPanel
+              lift={lift}
+              bend={bend}
+              update={(nextLift, nextBend) => {
+                setLift(nextLift);
+                setBend(nextBend);
+                setRunning(false);
+              }}
+            />
+          </aside>
+          <div className="show-center">
+            <PreviewPanel
+              plan={plan}
+              top={top}
+              setTop={setTop}
+              trails={trails}
+              setTrails={setTrails}
+            />
+            <ShowCanvas plan={plan} time={time} top={top} trails={trails} />
+            <TimelinePanel
+              plan={plan}
+              time={time}
+              seek={seek}
+              running={running}
+              toggle={() => {
+                if (time >= plan.total) setTime(0);
+                setRunning((value) => !value);
+              }}
+              active={active}
+              update={update}
+            />
+          </div>
+          <aside>
+            <SafetyPanel
+              plan={plan}
+              conflicts={conflicts}
+              minimum={minimum}
+              maxSpeed={maxSpeed}
+              seek={seek}
+              limits={(nextMinimum, nextSpeed) => {
+                setMinimum(nextMinimum);
+                setMaxSpeed(nextSpeed);
+                setRunning(false);
+              }}
+            />
+          </aside>
+        </main>
+      ) : (
+        <main className="control-center">
+          <RadioWorkspace plan={plan} time={time} seek={seek} />
+        </main>
+      )}
     </div>
   );
 }
